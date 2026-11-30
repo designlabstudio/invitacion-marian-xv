@@ -417,7 +417,7 @@
 </head>
 <body>
 
-<div id="yt-player-wrap" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1;"><div id="yt-player"></div></div>
+<audio id="bg-music" src="cancion.m4a" preload="auto" loop></audio>
 <button id="music-btn" title="Música">🎵</button>
 
 <canvas id="sparkles"></canvas>
@@ -729,63 +729,40 @@
 
 <script>
 /* ══════════════════════════════════════
-   MÚSICA DE FONDO – YouTube IFrame API
+   MÚSICA DE FONDO – archivo propio (sin anuncios)
 ══════════════════════════════════════ */
 const musicBtn = document.getElementById('music-btn');
-let ytPlayer = null;
+const music = document.getElementById('bg-music');
+const MUSIC_START = 9; // segundo en que empieza la canción
 let musicStarted = false;
+music.volume = 0.4;
 
-const ytScript = document.createElement('script');
-ytScript.src = 'https://www.youtube.com/iframe_api';
-document.head.appendChild(ytScript);
-
-window.onYouTubeIframeAPIReady = function () {
-  ytPlayer = new YT.Player('yt-player', {
-    videoId: 'RvcP6V4h_q4',
-    playerVars: {
-      autoplay: 0,
-      start: 9,
-      loop: 1,
-      playlist: 'RvcP6V4h_q4',
-      controls: 0,
-      disablekb: 1,
-      fs: 0,
-      iv_load_policy: 3,
-      modestbranding: 1,
-      rel: 0,
-    },
-    events: {
-      onReady: function (e) {
-        e.target.setVolume(40);
-      }
-    }
-  });
-};
-
-function startMusic() {
-  if (!musicStarted && ytPlayer && ytPlayer.playVideo) {
-    ytPlayer.playVideo();
+function playMusic() {
+  if (!musicStarted) music.currentTime = MUSIC_START;
+  music.play().then(() => {
     musicStarted = true;
-    musicBtn.classList.add('playing');
-  }
-}
-
-musicBtn.addEventListener('click', () => {
-  if (!ytPlayer) return;
-  if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
-    ytPlayer.pauseVideo();
-    musicBtn.textContent = '🔇';
-    musicBtn.classList.remove('playing');
-  } else {
-    ytPlayer.playVideo();
     musicBtn.textContent = '🎵';
     musicBtn.classList.add('playing');
-    musicStarted = true;
-  }
+  }).catch(() => {});
+}
+
+function pauseMusic() {
+  music.pause();
+  musicBtn.textContent = '🔇';
+  musicBtn.classList.remove('playing');
+}
+
+musicBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  music.paused ? playMusic() : pauseMusic();
 });
 
-document.addEventListener('click', startMusic, { once: true });
-document.addEventListener('touchstart', startMusic, { once: true });
+function startMusicOnce(e) {
+  if (musicBtn.contains(e.target)) return; // el botón se encarga solo
+  if (!musicStarted) playMusic();
+}
+document.addEventListener('click', startMusicOnce, { once: true });
+document.addEventListener('touchstart', startMusicOnce, { once: true });
 
 /* ══════════════════════════════════════
    BOKEH / LUCIÉRNAGAS DORADAS
